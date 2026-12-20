@@ -110,7 +110,9 @@ VITE_SUPABASE_PUBLISHABLE_KEY
 
 This excludes only the public Supabase key from scanning; do not disable secrets scanning globally. Then trigger **Deploys → Trigger deploy → Clear cache and deploy site**. These values are embedded during `npm run build`, so changing them requires a new deploy. Do not add a service-role key to Netlify because frontend variables are publicly visible.
 
-Before deploying, run the SQL files in `supabase/` in the same Supabase project, including `ticket_verifications.sql`. Also confirm the required tables have policies that allow the operations used by the app.
+For a new Supabase project, run [`supabase/setup.sql`](./supabase/setup.sql) once in the Supabase SQL Editor. It creates the project's tables, policies, triggers, profile-photo bucket, and Realtime setup. The separate SQL files in `supabase/` are the original individual scripts; do not run them as well if you have already run `setup.sql`. The optional wallet-balance increase is commented out in the consolidated file and should only be run separately if intended.
+
+**Security warning:** this setup preserves the current admin login design, which stores admin passwords as plaintext and allows the browser's anon key to read admin records. Do not use this design for a production database; admin authentication should be moved to a trusted server or Supabase Auth before deployment.
 
 ### Vercel deployment
 

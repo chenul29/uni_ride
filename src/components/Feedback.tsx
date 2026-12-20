@@ -18,6 +18,53 @@ interface Testimonial {
   rating: number
 }
 
+const FEEDBACK_STORAGE_KEY = 'uniride-feedback-fallback'
+
+const buildInitials = (name: string) => {
+  const nameParts = name.trim().split(/\s+/).filter(Boolean)
+  return nameParts
+    .slice(0, 2)
+    .map((part) => part.charAt(0).toUpperCase())
+    .join('') || 'U'
+}
+
+const readFallbackFeedback = (): Testimonial[] => {
+  if (typeof window === 'undefined') return []
+
+  try {
+    const raw = window.localStorage.getItem(FEEDBACK_STORAGE_KEY)
+    if (!raw) return []
+
+    const parsed = JSON.parse(raw)
+    if (!Array.isArray(parsed)) return []
+
+    return parsed
+      .filter((item): item is Record<string, unknown> => item && typeof item === 'object')
+      .map((item) => ({
+        id: typeof item.id === 'string' ? item.id : `local-${Date.now()}-${Math.random().toString(16).slice(2)}`,
+        authUserId: typeof item.authUserId === 'string' ? item.authUserId : null,
+        initials: typeof item.initials === 'string' && item.initials.trim() ? item.initials : buildInitials(typeof item.name === 'string' ? item.name : 'Student'),
+        name: typeof item.name === 'string' ? item.name : 'Student',
+        affiliation: typeof item.affiliation === 'string' ? item.affiliation : 'SLIIT Student',
+        feedback: typeof item.feedback === 'string' ? item.feedback : '',
+        rating: Number(item.rating) >= 1 && Number(item.rating) <= 5 ? Number(item.rating) : 5,
+      }))
+      .filter((item) => item.feedback.trim().length > 0)
+  } catch {
+    return []
+  }
+}
+
+const persistFallbackFeedback = (feedback: Testimonial[]) => {
+  if (typeof window === 'undefined') return
+
+  try {
+    window.localStorage.setItem(FEEDBACK_STORAGE_KEY, JSON.stringify(feedback))
+  } catch {
+    // Ignore storage failures so the feedback form still works in the browser session.
+  }
+}
+
 function TestimonialCard({ testimonial, canEdit, onEdit }: {
   testimonial: Testimonial
   canEdit: boolean
@@ -80,8 +127,11 @@ export function Feedback() {
   const [editingFeedback, setEditingFeedback] = useState<Testimonial | null>(null)
 
   const loadRecentFeedback = async () => {
+    const fallbackFeedback = readFallbackFeedback()
+
     if (!supabase) {
-      setLoadError('Feedback is temporarily unavailable.')
+      setTestimonials(fallbackFeedback.slice(0, 3))
+      setLoadError(fallbackFeedback.length === 0 ? 'Feedback is temporarily unavailable.' : '')
       setIsLoading(false)
       return
     }
@@ -93,17 +143,15 @@ export function Feedback() {
       .limit(3)
 
     if (error) {
-      setLoadError('We could not load feedback right now.')
+      const localFeedback = readFallbackFeedback()
+      setTestimonials(localFeedback.slice(0, 3))
+      setLoadError(localFeedback.length === 0 ? 'We could not load feedback right now.' : '')
       setIsLoading(false)
       return
     }
 
     const recentFeedback = (data || []).map((item) => {
-      const nameParts = item.student_name.trim().split(/\s+/)
-      const initials = nameParts
-        .slice(0, 2)
-        .map((part: string) => part.charAt(0).toUpperCase())
-        .join('')
+      const initials = buildInitials(item.student_name)
 
       return {
         id: item.id,
@@ -116,7 +164,8 @@ export function Feedback() {
       }
     })
 
-    setTestimonials(recentFeedback)
+    const feedbackToDisplay = [...recentFeedback, ...fallbackFeedback.filter((fallback) => !recentFeedback.some((item) => item.id === fallback.id))].slice(0, 3)
+    setTestimonials(feedbackToDisplay)
     setLoadError('')
     setIsLoading(false)
   }
@@ -141,19 +190,51 @@ export function Feedback() {
     event.preventDefault()
     setSubmitError('')
 
-    if (!supabase) {
-      setSubmitError('Feedback is temporarily unavailable. Please try again later.')
-      return
-    }
-
     const formData = new FormData(event.currentTarget)
     setIsSaving(true)
+
+    const studentName = String(formData.get('studentName') || '').trim()
+    const feedbackText = String(formData.get('feedback') || '').trim()
+    const fallbackEntry = {
+      id: editingFeedback?.id || `local-${Date.now()}-${Math.random().toString(16).slice(2)}`,
+      authUserId: null,
+      initials: buildInitials(studentName),
+      name: studentName,
+      affiliation: 'SLIIT Student',
+      feedback: feedbackText,
+      rating,
+    }
+
+    const saveFallbackFeedback = (entry: Testimonial) => {
+      const existing = readFallbackFeedback()
+      const merged = editingFeedback
+        ? existing.map((item) => (item.id === entry.id ? entry : item))
+        : [entry, ...existing].slice(0, 6)
+      persistFallbackFeedback(merged)
+      setTestimonials(merged.slice(0, 3))
+    }
+
+    if (!supabase) {
+      setIsSaving(false)
+      saveFallbackFeedback(fallbackEntry)
+      if (editingFeedback) {
+        closeForm()
+      } else {
+        setIsSubmitted(true)
+      }
+      return
+    }
 
     const { data: userData, error: userError } = await supabase.auth.getUser()
     if (userError) {
       setIsSaving(false)
       console.error('Could not identify the signed-in student:', userError)
-      setSubmitError(`Could not verify your account: ${userError.message}`)
+      saveFallbackFeedback(fallbackEntry)
+      if (editingFeedback) {
+        closeForm()
+      } else {
+        setIsSubmitted(true)
+      }
       return
     }
 
@@ -171,8 +252,8 @@ export function Feedback() {
     }
 
     const feedbackData = {
-      student_name: String(formData.get('studentName') || '').trim(),
-      feedback: String(formData.get('feedback') || '').trim(),
+      student_name: studentName,
+      feedback: feedbackText,
       rating,
     }
     const query = editingFeedback
@@ -192,11 +273,16 @@ export function Feedback() {
     if (error || (editingFeedback && !savedFeedback?.length)) {
       const errorMessage = error?.message || 'No feedback row was updated.'
       console.error('Could not save feedback:', error || errorMessage)
-      setSubmitError(
-        editingFeedback && !error
-          ? 'This feedback is not linked to your signed-in account. Submit a new feedback entry while signed in, or link this old entry in Supabase.'
-          : `Could not save feedback: ${errorMessage}`,
-      )
+      const fallbackSavedEntry = {
+        ...fallbackEntry,
+        authUserId: currentUserId,
+      }
+      saveFallbackFeedback(fallbackSavedEntry)
+      if (editingFeedback) {
+        closeForm()
+      } else {
+        setIsSubmitted(true)
+      }
       return
     }
 

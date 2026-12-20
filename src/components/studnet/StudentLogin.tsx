@@ -5,6 +5,8 @@ interface StudentLoginProps {
 	mode?: 'login' | 'register'
 }
 
+const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+
 export default function StudentLogin({ mode = 'login' }: StudentLoginProps) {
 	const isRegistering = mode === 'register'
 	const [fullName, setFullName] = useState('')
@@ -14,11 +16,31 @@ export default function StudentLogin({ mode = 'login' }: StudentLoginProps) {
 	const [message, setMessage] = useState('')
 	const [error, setError] = useState('')
 	const [loading, setLoading] = useState(false)
+	const normalizedEmail = email.trim().toLowerCase()
+	const emailIsValid = emailPattern.test(normalizedEmail)
+	const passwordRequirements = [
+		{ label: 'At least 8 characters', met: password.length >= 8 },
+		{ label: 'At least one uppercase letter', met: /[A-Z]/.test(password) },
+		{ label: 'At least one lowercase letter', met: /[a-z]/.test(password) },
+		{ label: 'At least one number', met: /\d/.test(password) },
+		{ label: 'At least one special symbol', met: /[^A-Za-z0-9]/.test(password) },
+	]
+	const passwordIsValid = passwordRequirements.every((requirement) => requirement.met)
 
 	const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
 		event.preventDefault()
 		setMessage('')
 		setError('')
+
+		if (!emailIsValid) {
+			setError('Please enter a valid email address.')
+			return
+		}
+
+		if (!passwordIsValid) {
+			setError('Please meet all password requirements.')
+			return
+		}
 
 		if (!supabase) {
 			setError('Supabase is not configured.')
@@ -34,7 +56,7 @@ export default function StudentLogin({ mode = 'login' }: StudentLoginProps) {
 		try {
 			if (isRegistering) {
 				const { data, error: signUpError } = await supabase.auth.signUp({
-					email: email.trim().toLowerCase(),
+					email: normalizedEmail,
 					password,
 					options: { data: { full_name: fullName.trim() } },
 				})
@@ -44,7 +66,7 @@ export default function StudentLogin({ mode = 'login' }: StudentLoginProps) {
 					? 'Account created successfully. You can now sign in.'
 					: 'Account created. Check your email to confirm your account, then sign in.')
 			} else {
-				const { error: signInError } = await supabase.auth.signInWithPassword({ email: email.trim().toLowerCase(), password })
+				const { error: signInError } = await supabase.auth.signInWithPassword({ email: normalizedEmail, password })
 				if (signInError) throw signInError
 				setMessage('Signed in successfully.')
 				window.location.href = '/'
@@ -107,16 +129,29 @@ export default function StudentLogin({ mode = 'login' }: StudentLoginProps) {
 							)}
 							<label className="block text-sm font-semibold text-neutral-main-text">
 								University email
-								<input required type="email" value={email} onChange={(event) => setEmail(event.target.value)} placeholder="you@university.edu" className="mt-2 h-11 w-full rounded-lg border border-neutral-border px-3 font-normal outline-none transition focus:border-primary-blue focus:ring-2 focus:ring-blue-100" />
+								<input required type="email" value={email} onChange={(event) => setEmail(event.target.value)} placeholder="you@university.edu" autoComplete="email" aria-invalid={email.length > 0 && !emailIsValid} className={`mt-2 h-11 w-full rounded-lg border px-3 font-normal outline-none transition focus:ring-2 focus:ring-blue-100 ${email.length > 0 && !emailIsValid ? 'border-red-400 focus:border-red-500' : 'border-neutral-border focus:border-primary-blue'}`} />
+								{email.length > 0 && !emailIsValid && (
+									<p className="mt-1 text-xs font-normal text-red-600" role="alert">Please enter a valid email address.</p>
+								)}
 							</label>
 							<label className="block text-sm font-semibold text-neutral-main-text">
 								Password
-								<input required type="password" minLength={6} value={password} onChange={(event) => setPassword(event.target.value)} placeholder="Enter your password" className="mt-2 h-11 w-full rounded-lg border border-neutral-border px-3 font-normal outline-none transition focus:border-primary-blue focus:ring-2 focus:ring-blue-100" />
+								<input required type="password" minLength={8} value={password} onChange={(event) => setPassword(event.target.value)} placeholder="Enter your password" autoComplete={isRegistering ? 'new-password' : 'current-password'} aria-describedby="password-requirements" className="mt-2 h-11 w-full rounded-lg border border-neutral-border px-3 font-normal outline-none transition focus:border-primary-blue focus:ring-2 focus:ring-blue-100" />
+								<div id="password-requirements" className="mt-2 rounded-lg bg-slate-50 px-3 py-2 text-xs font-normal" aria-label="Password requirements">
+									<p className="mb-1 font-semibold text-neutral-main-text">Password must include:</p>
+									<ul className="space-y-1">
+										{passwordRequirements.map((requirement) => (
+											<li key={requirement.label} className={requirement.met ? 'text-green-600' : 'text-neutral-secondary-text'}>
+												<span className="mr-1 font-bold" aria-hidden="true">{requirement.met ? '✓' : '○'}</span>{requirement.label}
+											</li>
+										))}
+									</ul>
+								</div>
 							</label>
 							{isRegistering && (
 								<label className="block text-sm font-semibold text-neutral-main-text">
 									Confirm password
-									<input required type="password" minLength={6} value={confirmPassword} onChange={(event) => setConfirmPassword(event.target.value)} placeholder="Repeat your password" className="mt-2 h-11 w-full rounded-lg border border-neutral-border px-3 font-normal outline-none transition focus:border-primary-blue focus:ring-2 focus:ring-blue-100" />
+									<input required type="password" minLength={8} value={confirmPassword} onChange={(event) => setConfirmPassword(event.target.value)} placeholder="Repeat your password" autoComplete="new-password" className="mt-2 h-11 w-full rounded-lg border border-neutral-border px-3 font-normal outline-none transition focus:border-primary-blue focus:ring-2 focus:ring-blue-100" />
 								</label>
 							)}
 

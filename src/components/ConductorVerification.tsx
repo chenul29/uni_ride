@@ -32,6 +32,10 @@ function QrFrame() {
 
 export function ConductorVerification() {
   const scannerRef = useRef<Html5Qrcode | null>(null)
+  const [isAuthenticated, setIsAuthenticated] = useState(() => localStorage.getItem('conductorAuthenticated') === 'true')
+  const [username, setUsername] = useState('')
+  const [password, setPassword] = useState('')
+  const [loginError, setLoginError] = useState('')
   const [cameraOpen, setCameraOpen] = useState(false)
   const [cameraMessage, setCameraMessage] = useState('Camera is ready when you are.')
   const [ticketScanned, setTicketScanned] = useState(false)
@@ -172,9 +176,87 @@ export function ConductorVerification() {
     setCameraMessage('Camera is ready when you are.')
   }
 
+  const handleLogin = (event: React.FormEvent) => {
+    event.preventDefault()
+    setLoginError('')
+
+    if (username.trim().toLowerCase() === 'conductor' && password === 'conductor123') {
+      localStorage.setItem('conductorAuthenticated', 'true')
+      setIsAuthenticated(true)
+      setPassword('')
+      return
+    }
+
+    setLoginError('Invalid username or password.')
+  }
+
+  const handleLogout = () => {
+    localStorage.removeItem('conductorAuthenticated')
+    reset()
+    setUsername('')
+    setPassword('')
+    setLoginError('')
+    setIsAuthenticated(false)
+  }
+
+  if (!isAuthenticated) {
+    return (
+      <main className="grid min-h-screen place-items-center bg-slate-50 px-5 py-10 text-slate-800">
+        <section className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-6 shadow-lg sm:p-8" aria-labelledby="conductor-login-title">
+          <div className="mb-7 text-center">
+            <span className="mx-auto grid h-12 w-12 place-items-center rounded-xl bg-gradient-to-br from-blue-600 to-blue-900 text-lg font-extrabold text-white">U</span>
+            <p className="mt-4 text-[11px] font-extrabold uppercase tracking-[0.18em] text-blue-600">UniRide</p>
+            <h1 id="conductor-login-title" className="mt-2 text-2xl font-extrabold text-blue-950">Conductor login</h1>
+            <p className="mt-2 text-sm text-slate-500">Sign in to verify student tickets.</p>
+          </div>
+
+          {loginError && (
+            <div className="mb-4 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700" role="alert">
+              {loginError}
+            </div>
+          )}
+
+          <form onSubmit={handleLogin} className="space-y-4">
+            <label className="block text-sm font-bold text-slate-700">
+              Username
+              <input
+                required
+                type="text"
+                value={username}
+                onChange={(event) => setUsername(event.target.value)}
+                autoComplete="username"
+                placeholder="Enter username"
+                className="mt-2 block min-h-12 w-full rounded-xl border border-slate-200 px-4 text-base font-normal outline-none transition focus:border-blue-500 focus:ring-4 focus:ring-blue-100"
+              />
+            </label>
+            <label className="block text-sm font-bold text-slate-700">
+              Password
+              <input
+                required
+                type="password"
+                value={password}
+                onChange={(event) => setPassword(event.target.value)}
+                autoComplete="current-password"
+                placeholder="Enter password"
+                className="mt-2 block min-h-12 w-full rounded-xl border border-slate-200 px-4 text-base font-normal outline-none transition focus:border-blue-500 focus:ring-4 focus:ring-blue-100"
+              />
+            </label>
+            <button type="submit" className="min-h-12 w-full rounded-xl bg-blue-600 text-sm font-bold text-white transition hover:bg-blue-800">
+              Sign in
+            </button>
+          </form>
+
+          <div className="mt-5 rounded-xl bg-slate-50 px-4 py-3 text-center text-xs text-slate-600">
+            Demo credentials: <strong className="text-slate-800">conductor</strong> / <strong className="text-slate-800">conductor123</strong>
+          </div>
+        </section>
+      </main>
+    )
+  }
+
   return (
     <div className="min-h-screen bg-slate-50 text-slate-800">
-      <header className="border-b border-slate-200 bg-white"><div className="mx-auto flex max-w-6xl items-center justify-between px-5 py-4 sm:px-8"><a href="/" className="flex items-center gap-3" aria-label="Return to UniRide home"><span className="grid h-10 w-10 place-items-center rounded-xl bg-gradient-to-br from-blue-600 to-blue-900 text-lg font-extrabold text-white">U</span><span><strong className="block text-lg leading-none text-blue-700">UniRide</strong><small className="text-[11px] text-slate-500">Conductor portal</small></span></a><div className="hidden items-center gap-2 text-right sm:flex"><span className="h-2 w-2 rounded-full bg-emerald-500" /><span className="text-xs font-semibold text-slate-600">On duty</span></div></div></header>
+      <header className="border-b border-slate-200 bg-white"><div className="mx-auto flex max-w-6xl items-center justify-between px-5 py-4 sm:px-8"><a href="/" className="flex items-center gap-3" aria-label="Return to UniRide home"><span className="grid h-10 w-10 place-items-center rounded-xl bg-gradient-to-br from-blue-600 to-blue-900 text-lg font-extrabold text-white">U</span><span><strong className="block text-lg leading-none text-blue-700">UniRide</strong><small className="text-[11px] text-slate-500">Conductor portal</small></span></a><div className="flex items-center gap-3"><div className="hidden items-center gap-2 text-right sm:flex"><span className="h-2 w-2 rounded-full bg-emerald-500" /><span className="text-xs font-semibold text-slate-600">On duty</span></div><button type="button" onClick={handleLogout} className="min-h-10 rounded-lg border border-slate-200 px-3 text-xs font-bold text-slate-600 transition hover:bg-slate-50">Log out</button></div></div></header>
       <main className="mx-auto max-w-6xl px-5 py-8 sm:px-8 sm:py-12">
         <div className="mb-8 max-w-xl"><p className="mb-2 text-[11px] font-extrabold uppercase tracking-[0.18em] text-blue-600">Ride operations / Ticket desk</p><h1 className="text-3xl font-extrabold tracking-tight text-blue-950 sm:text-4xl">Verify a student ticket</h1><p className="mt-3 text-sm leading-6 text-slate-500">Scan the ticket QR code once to verify it.</p></div>
         <div className="max-w-xl">
