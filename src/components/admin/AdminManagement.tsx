@@ -38,8 +38,6 @@ export const AdminManagement: React.FC<AdminManagementProps> = ({ userEmail }) =
       setLoading(true);
       let activeEmail = localStorage.getItem('adminEmail') || userEmail || null;
 
-      // The admin login uses the admins table, so its stored identity takes
-      // precedence over any unrelated Supabase session.
       if (!activeEmail && supabase) {
         const { data: { session } } = await supabase.auth.getSession();
         activeEmail = session?.user?.email || null;
@@ -64,7 +62,6 @@ export const AdminManagement: React.FC<AdminManagementProps> = ({ userEmail }) =
     fetchUserAndAdmins();
   }, [userEmail]);
 
-  // Strictly check if current logged-in user is admin@uniride.lk
   const isSuperAdmin = Boolean(
     currentUserEmail && currentUserEmail.trim().toLowerCase() === SUPER_ADMIN_EMAIL
   );
@@ -117,11 +114,11 @@ export const AdminManagement: React.FC<AdminManagementProps> = ({ userEmail }) =
     setSubmitting(true);
     try {
       if (!supabase) throw new Error('Supabase is not configured.');
-      const { error } = await supabase.from('admins').insert([{ 
-        name: name.trim(), 
-        email: email.trim().toLowerCase(), 
-        password: password.trim(), 
-        role: 'admin' 
+      const { error } = await supabase.from('admins').insert([{
+        name: name.trim(),
+        email: email.trim().toLowerCase(),
+        password: password.trim(),
+        role: 'admin',
       }]);
 
       if (error) throw error;
@@ -167,26 +164,30 @@ export const AdminManagement: React.FC<AdminManagementProps> = ({ userEmail }) =
   };
 
   if (loading) {
-    return <p className="text-gray-500 text-center py-6">Loading admins...</p>;
+    return (
+      <section id="settings" className="admin-panel mt-8">
+        <p className="py-6 text-center text-sm text-slate-500">Loading admins...</p>
+      </section>
+    );
   }
 
   return (
-    <div className="p-6 bg-white rounded-xl shadow-md max-w-5xl mx-auto my-6">
-      <div className="flex justify-between items-center mb-6">
+    <section id="settings" className="admin-panel mt-8">
+      <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h2 className="text-xl font-bold text-gray-800">Admin List</h2>
-          <p className="text-sm text-gray-500">
-            {isSuperAdmin 
-              ? 'Manage existing admins, edit details, and remove access.' 
+          <span className="eyebrow">Access control</span>
+          <h2 className="mt-1 text-lg font-extrabold text-[#0F1D40]">Admin List</h2>
+          <p className="mt-1 text-xs text-slate-500">
+            {isSuperAdmin
+              ? 'Manage existing admins, edit details, and remove access.'
               : 'View system administrators list.'}
           </p>
         </div>
 
-        {/* 🟢 ONLY SHOW "+ Create Admin" BUTTON IF LOGGED IN USER IS admin@uniride.lk */}
         {isSuperAdmin && (
           <button
             onClick={() => setShowAddModal(true)}
-            className="bg-blue-600 hover:bg-blue-700 text-white font-medium py-2 px-4 rounded-lg flex items-center gap-2 transition-colors"
+            className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-orange-500 to-orange-600 px-4 py-2.5 text-xs font-extrabold text-white shadow-solar transition hover:brightness-105"
           >
             + Create Admin
           </button>
@@ -194,55 +195,53 @@ export const AdminManagement: React.FC<AdminManagementProps> = ({ userEmail }) =
       </div>
 
       <div className="overflow-x-auto">
-        <table className="w-full text-left border-collapse">
+        <table className="w-full border-collapse text-left">
           <thead>
-            <tr className="border-b bg-gray-50 text-gray-600 text-sm">
-              <th className="p-3">ID</th>
-              <th className="p-3">Name</th>
-              <th className="p-3">Email</th>
-              <th className="p-3">Role</th>
-              {/* 🟢 Actions Column Header only for admin@uniride.lk */}
-              {isSuperAdmin && <th className="p-3 text-right">Actions</th>}
+            <tr className="bg-slate-50 text-[11px] font-extrabold uppercase tracking-wider text-slate-500">
+              <th className="rounded-l-xl px-4 py-3">ID</th>
+              <th className="px-4 py-3">Name</th>
+              <th className="px-4 py-3">Email</th>
+              <th className="px-4 py-3">Role</th>
+              {isSuperAdmin && <th className="rounded-r-xl px-4 py-3 text-right">Actions</th>}
             </tr>
           </thead>
-          <tbody>
+          <tbody className="divide-y divide-slate-100 text-sm text-slate-700">
             {admins.map((admin) => (
-              <tr key={admin.id} className="border-b hover:bg-gray-50 text-sm text-gray-700">
-                <td className="p-3 font-mono">{admin.id}</td>
-                <td className="p-3 font-medium">
+              <tr key={admin.id} className="transition hover:bg-blue-50/40">
+                <td className="px-4 py-3.5 font-mono text-xs font-bold text-slate-500">{admin.id}</td>
+                <td className="px-4 py-3.5 font-bold text-[#0F1D40]">
                   {isSuperAdmin && editingId === admin.id ? (
                     <input
                       type="text"
                       value={editingName}
                       onChange={(e) => setEditingName(e.target.value)}
-                      className="px-2 py-1 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 outline-none text-sm"
+                      className="rounded-lg border border-blue-300 bg-white px-2.5 py-1 text-sm font-medium outline-none focus:ring-2 focus:ring-blue-200"
                     />
                   ) : (
                     admin.name
                   )}
                 </td>
-                <td className="p-3">{admin.email}</td>
-                <td className="p-3">
-                  <span className="bg-blue-100 text-blue-700 px-2 py-1 rounded text-xs font-semibold">
+                <td className="px-4 py-3.5 text-slate-600">{admin.email}</td>
+                <td className="px-4 py-3.5">
+                  <span className="inline-flex items-center rounded-full bg-blue-50 px-2.5 py-1 text-[11px] font-bold text-blue-700 ring-1 ring-blue-200/70">
                     {admin.role}
                   </span>
                 </td>
 
-                {/* 🟢 ONLY SHOW EDIT AND DELETE BUTTONS IF LOGGED IN USER IS admin@uniride.lk */}
                 {isSuperAdmin && (
-                  <td className="p-3 text-right space-x-2">
+                  <td className="space-x-2 px-4 py-3.5 text-right">
                     {editingId === admin.id ? (
                       <>
                         <button
                           onClick={() => handleSaveName(admin.id)}
                           disabled={updatingName}
-                          className="bg-green-600 hover:bg-green-700 text-white font-medium px-3 py-1 rounded-md text-xs transition-colors disabled:opacity-50"
+                          className="rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-bold text-white transition hover:bg-emerald-700 disabled:opacity-50"
                         >
                           {updatingName ? 'Saving...' : 'Save'}
                         </button>
                         <button
                           onClick={() => setEditingId(null)}
-                          className="bg-gray-200 hover:bg-gray-300 text-gray-700 font-medium px-3 py-1 rounded-md text-xs transition-colors"
+                          className="rounded-lg bg-slate-100 px-3 py-1.5 text-xs font-bold text-slate-700 transition hover:bg-slate-200"
                         >
                           Cancel
                         </button>
@@ -251,13 +250,13 @@ export const AdminManagement: React.FC<AdminManagementProps> = ({ userEmail }) =
                       <>
                         <button
                           onClick={() => handleStartEdit(admin)}
-                          className="bg-gray-100 hover:bg-gray-200 text-gray-700 font-medium px-3 py-1 rounded-md text-xs transition-colors border border-gray-300"
+                          className="rounded-lg bg-blue-50 px-3 py-1.5 text-xs font-bold text-blue-700 transition hover:bg-blue-600 hover:text-white"
                         >
                           Edit
                         </button>
                         <button
                           onClick={() => handleDeleteAdmin(admin.id, admin.email)}
-                          className="bg-red-50 hover:bg-red-100 text-red-600 font-medium px-3 py-1 rounded-md text-xs transition-colors"
+                          className="rounded-lg bg-red-50 px-3 py-1.5 text-xs font-bold text-red-600 transition hover:bg-red-100"
                         >
                           Delete
                         </button>
@@ -269,7 +268,7 @@ export const AdminManagement: React.FC<AdminManagementProps> = ({ userEmail }) =
             ))}
             {admins.length === 0 && (
               <tr>
-                <td colSpan={isSuperAdmin ? 5 : 4} className="text-center py-4 text-gray-500">
+                <td colSpan={isSuperAdmin ? 5 : 4} className="py-6 text-center text-sm text-slate-500">
                   No admins found.
                 </td>
               </tr>
@@ -280,55 +279,57 @@ export const AdminManagement: React.FC<AdminManagementProps> = ({ userEmail }) =
 
       {/* Create Admin Modal */}
       {showAddModal && isSuperAdmin && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
-          <div className="bg-white rounded-xl p-6 w-full max-w-md shadow-2xl">
-            <h3 className="text-lg font-bold text-gray-800 mb-4">Create New Admin</h3>
-            <form onSubmit={handleAddAdmin} className="space-y-4">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#091229]/65 p-4 backdrop-blur-sm">
+          <div className="w-full max-w-md rounded-3xl border border-slate-200 bg-white p-7 shadow-2xl">
+            <span className="eyebrow">Access control</span>
+            <h3 className="mt-1.5 text-xl font-extrabold text-[#0F1D40]">Create New Admin</h3>
+            <p className="mt-1 text-xs text-slate-500">Grant portal access to a new administrator.</p>
+            <form onSubmit={handleAddAdmin} className="mt-5 space-y-4">
               <div>
-                <label className="block text-sm font-medium text-gray-700">Full Name</label>
+                <label className="block text-xs font-bold uppercase tracking-wider text-slate-600">Full Name</label>
                 <input
                   type="text"
                   required
                   value={name}
                   onChange={(e) => setName(e.target.value)}
-                  className="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-blue-500 focus:border-blue-500"
+                  className="mt-2 block h-11 w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 text-sm font-medium outline-none focus:border-blue-600 focus:bg-white focus:ring-4 focus:ring-blue-100"
                   placeholder="John Doe"
                 />
               </div>
               <div>
-                <label className="block text-sm font-medium text-gray-700">Email Address</label>
+                <label className="block text-xs font-bold uppercase tracking-wider text-slate-600">Email Address</label>
                 <input
                   type="email"
                   required
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  className="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-blue-500 focus:border-blue-500"
+                  className="mt-2 block h-11 w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 text-sm font-medium outline-none focus:border-blue-600 focus:bg-white focus:ring-4 focus:ring-blue-100"
                   placeholder="admin@uniride.lk"
                 />
               </div>
               <div>
-                <label className="block text-sm font-medium text-gray-700">Password</label>
+                <label className="block text-xs font-bold uppercase tracking-wider text-slate-600">Password</label>
                 <input
                   type="password"
                   required
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  className="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-blue-500 focus:border-blue-500"
+                  className="mt-2 block h-11 w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 text-sm font-medium outline-none focus:border-blue-600 focus:bg-white focus:ring-4 focus:ring-blue-100"
                   placeholder="••••••••"
                 />
               </div>
-              <div className="flex justify-end gap-3 pt-2">
+              <div className="flex justify-end gap-3 pt-3">
                 <button
                   type="button"
                   onClick={() => setShowAddModal(false)}
-                  className="px-4 py-2 border text-gray-600 rounded-md hover:bg-gray-50"
+                  className="rounded-xl border border-slate-200 px-4 py-2.5 text-xs font-bold text-slate-600 hover:bg-slate-50"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={submitting}
-                  className="px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 disabled:opacity-50"
+                  className="rounded-xl bg-gradient-to-r from-orange-500 to-orange-600 px-5 py-2.5 text-xs font-extrabold text-white shadow-solar hover:brightness-105 disabled:opacity-50"
                 >
                   {submitting ? 'Adding...' : 'Add Admin'}
                 </button>
@@ -337,7 +338,7 @@ export const AdminManagement: React.FC<AdminManagementProps> = ({ userEmail }) =
           </div>
         </div>
       )}
-    </div>
+    </section>
   );
 };
 

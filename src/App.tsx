@@ -102,8 +102,8 @@ function App() {
     return updatedBalance
   }
 
-  const saveWalletTransaction = async () => {
-    if (!walletTicket || !supabase) {
+  const saveWalletTransaction = async (ticket: PurchasedTicket, balanceAfter: number) => {
+    if (!supabase) {
       throw new Error('Supabase is not configured.')
     }
 
@@ -117,12 +117,12 @@ function App() {
 
     const { error } = await supabase.from('wallet_transactions').insert({
       student_id: student?.id || null,
-      booking_token: walletTicket.token,
-      route: walletTicket.route,
-      tickets: walletTicket.tickets,
-      payment_method: walletTicket.payment,
-      amount: walletTicket.total,
-      balance_after: walletBalance,
+      booking_token: ticket.token,
+      route: ticket.route,
+      tickets: ticket.tickets,
+      payment_method: ticket.payment,
+      amount: ticket.total,
+      balance_after: balanceAfter,
       status: 'completed',
     })
 
@@ -293,11 +293,11 @@ if (window.location.pathname === '/conductor') {
   }
 
   return (
-    <div className="w-full min-h-screen bg-white">
+    <div className="w-full min-h-screen bg-[#F6F8FC]">
       <Navbar />
       <main>
         <Hero onBookRide={() => setCheckoutOpen(true)} />
-        <PurchasedTickets history={purchaseHistory} loading={purchaseHistoryLoading} onBookRide={() => setCheckoutOpen(true)} onDeleteTicket={async (ticket) => {
+        <PurchasedTickets history={purchaseHistory} loading={purchaseHistoryLoading} onBookRide={() => setCheckoutOpen(true)} onViewTicket={(ticket) => setWalletTicket(ticket)} onDeleteTicket={async (ticket) => {
           if (!supabase) throw new Error('Supabase is not configured.')
 
           const { error } = await supabase.from('wallet_transactions').delete().eq('booking_token', ticket.token)
@@ -305,7 +305,7 @@ if (window.location.pathname === '/conductor') {
           setPurchaseHistory((history) => history.filter((entry) => entry.token !== ticket.token))
           if (walletTicket?.token === ticket.token) setWalletTicket(null)
         }} />
-        <HowItWorks />
+        <HowItWorks onBookRide={() => setCheckoutOpen(true)} />
         <Features />
         <Feedback />
       </main>
@@ -313,6 +313,8 @@ if (window.location.pathname === '/conductor') {
       <LiveBusLauncher />
       {checkoutOpen && (
         <TicketCheckout
+          walletBalance={walletBalance}
+          studentAuthenticated={studentAuthenticated}
           onClose={() => setCheckoutOpen(false)}
           onPurchase={async (ticket) => {
             if (!studentAuthenticated) {
@@ -321,6 +323,8 @@ if (window.location.pathname === '/conductor') {
             const updatedBalance = ticket.payment === 'UniRide wallet'
               ? await decreaseWalletBalance(ticket.total)
               : null
+            const balanceAfter = updatedBalance ?? walletBalance
+            await saveWalletTransaction(ticket, balanceAfter)
             const purchasedAt = new Date()
             const purchasedAtTimestamp = purchasedAt.getTime()
             setCheckoutOpen(false)
@@ -340,7 +344,7 @@ if (window.location.pathname === '/conductor') {
           }}
         />
       )}
-      {walletTicket && <StudentWallet ticket={walletTicket} history={purchaseHistory} balance={walletBalance} onClose={() => setWalletTicket(null)} onDone={saveWalletTransaction} />}
+      {walletTicket && <StudentWallet ticket={walletTicket} history={purchaseHistory} balance={walletBalance} onClose={() => setWalletTicket(null)} onDone={async () => undefined} />}
     </div>
   )
 }

@@ -4,8 +4,7 @@ import { supabase } from '../lib/supabase'
 
 /**
  * Navbar Component
- * Responsive navigation bar with logo, menu items, and login button
- * Features: Sticky positioning, hamburger menu on mobile, smooth scroll links
+ * Modern frosted-glass navigation bar with Solar Blue & Orange identity
  */
 export function Navbar() {
   const [isMenuOpen, setIsMenuOpen] = useState(false)
@@ -35,14 +34,20 @@ export function Navbar() {
     }
 
     let active = true
-    supabase.from('students').select('full_name, photo_url').eq('auth_user_id', student.id).maybeSingle()
+    supabase
+      .from('students')
+      .select('full_name, photo_url')
+      .eq('auth_user_id', student.id)
+      .maybeSingle()
       .then(({ data }) => {
         if (active && data) {
           setProfileName(data.full_name || '')
           setProfilePhotoUrl(data.photo_url || '')
         }
       })
-    return () => { active = false }
+    return () => {
+      active = false
+    }
   }, [student?.id, student?.user_metadata?.full_name])
 
   const handleSignOut = async () => {
@@ -60,7 +65,6 @@ export function Navbar() {
   const avatarUrl = profilePhotoUrl || String(student?.user_metadata?.avatar_url || '')
   const studentInitial = studentName.charAt(0).toUpperCase()
 
-  // Smooth scroll to section
   const handleNavClick = (id: string) => {
     const element = document.getElementById(id)
     if (element) {
@@ -69,100 +73,103 @@ export function Navbar() {
     }
   }
 
-  // Hamburger Menu Icon
   const MenuIcon = () => (
-    <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 12h16M4 18h16" />
+    <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.2} d="M4 7h16M4 12h16M4 17h16" />
     </svg>
   )
 
-  // Close Icon
   const CloseIcon = () => (
-    <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+    <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.2} d="M6 18L18 6M6 6l12 12" />
     </svg>
   )
 
   return (
-    <nav className="sticky top-0 z-50 bg-white border-b border-neutral-border shadow-sm">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="flex items-center justify-between h-16">
+    <nav className="sticky top-0 z-50 border-b border-slate-200/70 bg-white/80 backdrop-blur-xl">
+      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+        <div className="flex h-[72px] items-center justify-between gap-6">
           {/* Logo and Brand */}
-          <div className="flex items-center space-x-3">
-            {/* Logo Icon */}
-            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary-blue">
-              <span className="text-white font-bold text-sm">U</span>
+          <a href="/" className="group flex items-center gap-3">
+            <div className="relative flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-blue-600 via-blue-700 to-orange-500 shadow-cobalt transition-transform duration-200 group-hover:scale-105">
+              <span className="text-sm font-extrabold text-white">U</span>
+              <span className="absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 rounded-full border-2 border-white bg-orange-500" />
             </div>
-            {/* Brand Name */}
-            <div>
-              <h1 className="text-xl font-bold text-primary-blue">UniRide</h1>
-              <p className="text-xs text-neutral-secondary-text hidden sm:block leading-none">
-                Easy travel for students
-              </p>
-            </div>
-            <div className="hidden sm:flex items-center gap-3 pl-3 border-l border-neutral-border">
-              <img
-                src="https://www.sliit.lk/build/assets/images/logo.svg"
-                alt="SLIIT Kandy Campus"
-                className="h-9 w-auto"
-              />
-              <span className="hidden lg:block text-[10px] font-semibold leading-tight text-neutral-secondary-text uppercase tracking-wide">
-                Kandy<br />Campus
-              </span>
-            </div>
-          </div>
+            <span className="text-xl font-extrabold tracking-tight text-[#0F1D40]">
+              Uni<span className="text-blue-600">Ride</span>
+            </span>
+          </a>
 
           {/* Navigation Links - Desktop */}
-          <div className="hidden md:flex items-center space-x-8">
-            <button
-              onClick={() => handleNavClick('home')}
-              className="text-neutral-main-text hover:text-primary-blue font-medium transition-colors duration-200"
+          <div className="hidden items-center gap-7 md:flex">
+            {[
+              { id: 'home', label: 'Home' },
+              { id: 'how-it-works', label: 'How It Works' },
+              { id: 'features', label: 'Features' },
+              { id: 'feedback', label: 'Feedback' },
+            ].map((item) => (
+              <button
+                key={item.id}
+                onClick={() => handleNavClick(item.id)}
+                className="text-sm font-semibold text-slate-600 transition-colors duration-200 hover:text-blue-600"
+              >
+                {item.label}
+              </button>
+            ))}
+            <a
+              href="/tracking"
+              className="inline-flex items-center gap-1.5 rounded-full bg-orange-50 px-3.5 py-1.5 text-sm font-semibold text-orange-600 ring-1 ring-orange-200/70 transition-colors duration-200 hover:bg-orange-500 hover:text-white"
             >
-              Home
-            </button>
-            <button
-              onClick={() => handleNavClick('how-it-works')}
-              className="text-neutral-main-text hover:text-primary-blue font-medium transition-colors duration-200"
-            >
-              How It Works
-            </button>
-            <button
-              onClick={() => handleNavClick('features')}
-              className="text-neutral-main-text hover:text-primary-blue font-medium transition-colors duration-200"
-            >
-              Features
-            </button>
-            <button
-              onClick={() => handleNavClick('feedback')}
-              className="text-neutral-main-text hover:text-primary-blue font-medium transition-colors duration-200"
-            >
-              Feedback
-            </button>
+              <span className="h-1.5 w-1.5 rounded-full bg-current" />
+              Live Bus
+            </a>
           </div>
 
-          {/* Right Section - Login Button and Mobile Menu Toggle */}
-          <div className="flex items-center space-x-4">
+          {/* Right Section */}
+          <div className="flex items-center gap-3">
             {student ? (
-              <div className="hidden sm:flex items-center gap-3">
-                {avatarUrl ? <img src={avatarUrl} alt="" className="h-9 w-9 rounded-full object-cover" /> : <div className="grid h-9 w-9 place-items-center rounded-full bg-blue-100 text-sm font-bold text-primary-dark-blue" aria-hidden="true">{studentInitial}</div>}
-                <a href="/student/profile" className="max-w-[150px] text-right hover:text-primary-blue" aria-label="Open student profile">
-                  <p className="truncate text-sm font-bold text-primary-dark-blue">{studentName}</p>
-                  <p className="truncate text-xs text-neutral-secondary-text">{student.email}</p>
+              <div className="hidden items-center gap-3 sm:flex">
+                <a
+                  href="/student/profile"
+                  className="group flex items-center gap-2.5 rounded-full border border-slate-200 bg-white py-1 pl-1.5 pr-3.5 transition-all hover:border-blue-300 hover:shadow-sm"
+                  aria-label="Open student profile"
+                >
+                  {avatarUrl ? (
+                    <img src={avatarUrl} alt="" className="h-8 w-8 rounded-full object-cover ring-2 ring-orange-100" />
+                  ) : (
+                    <div
+                      className="grid h-8 w-8 place-items-center rounded-full bg-gradient-to-br from-blue-600 to-orange-500 text-xs font-extrabold text-white"
+                      aria-hidden="true"
+                    >
+                      {studentInitial}
+                    </div>
+                  )}
+                  <div className="max-w-[140px] text-left">
+                    <p className="truncate text-xs font-bold text-[#0F1D40] group-hover:text-blue-600">{studentName}</p>
+                    <p className="truncate text-[10px] text-slate-500">{student.email}</p>
+                  </div>
                 </a>
-                <button type="button" onClick={handleSignOut} className="px-3 py-2 text-sm font-semibold text-primary-blue border border-primary-blue rounded-lg hover:bg-primary-blue hover:text-white transition-all duration-200">
+                <button
+                  type="button"
+                  onClick={handleSignOut}
+                  className="rounded-full border border-slate-200 bg-white px-4 py-2 text-xs font-bold text-slate-700 transition-all hover:border-blue-600 hover:bg-blue-600 hover:text-white"
+                >
                   Sign out
                 </button>
               </div>
             ) : (
-              <a href="/student/login" className="hidden sm:block px-6 py-2 text-primary-blue border-2 border-primary-blue rounded-lg font-semibold hover:bg-primary-blue hover:text-white transition-all duration-200">
+              <a
+                href="/student/login"
+                className="hidden items-center gap-2 rounded-full bg-[#0F1D40] px-5 py-2.5 text-sm font-bold text-white shadow-sm transition-all duration-200 hover:bg-blue-600 hover:shadow-cobalt sm:inline-flex"
+              >
                 Login
+                <span aria-hidden="true" className="text-orange-400">→</span>
               </a>
             )}
 
-            {/* Mobile Menu Toggle */}
             <button
               onClick={toggleMenu}
-              className="md:hidden p-2 rounded-lg hover:bg-neutral-background transition-colors duration-200 text-neutral-main-text"
+              className="grid h-10 w-10 place-items-center rounded-xl border border-slate-200 bg-white text-slate-700 transition-colors hover:border-blue-300 hover:text-blue-600 md:hidden"
               aria-label="Toggle menu"
             >
               {isMenuOpen ? <CloseIcon /> : <MenuIcon />}
@@ -172,46 +179,64 @@ export function Navbar() {
 
         {/* Mobile Menu */}
         {isMenuOpen && (
-          <div className="md:hidden border-t border-neutral-border py-4 space-y-3">
-            <button
-              onClick={() => handleNavClick('home')}
-              className="block w-full text-left px-4 py-2 text-neutral-main-text hover:bg-neutral-background hover:text-primary-blue rounded-lg transition-colors duration-200"
+          <div className="space-y-2 border-t border-slate-200/80 py-4 md:hidden">
+            {[
+              { id: 'home', label: 'Home' },
+              { id: 'how-it-works', label: 'How It Works' },
+              { id: 'features', label: 'Features' },
+              { id: 'feedback', label: 'Feedback' },
+            ].map((item) => (
+              <button
+                key={item.id}
+                onClick={() => handleNavClick(item.id)}
+                className="block w-full rounded-xl px-4 py-2.5 text-left text-sm font-semibold text-slate-700 transition-colors hover:bg-blue-50 hover:text-blue-600"
+              >
+                {item.label}
+              </button>
+            ))}
+            <a
+              href="/tracking"
+              className="flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold text-orange-600 hover:bg-orange-50"
             >
-              Home
-            </button>
-            <button
-              onClick={() => handleNavClick('how-it-works')}
-              className="block w-full text-left px-4 py-2 text-neutral-main-text hover:bg-neutral-background hover:text-primary-blue rounded-lg transition-colors duration-200"
-            >
-              How It Works
-            </button>
-            <button
-              onClick={() => handleNavClick('features')}
-              className="block w-full text-left px-4 py-2 text-neutral-main-text hover:bg-neutral-background hover:text-primary-blue rounded-lg transition-colors duration-200"
-            >
-              Features
-            </button>
-            <button
-              onClick={() => handleNavClick('feedback')}
-              className="block w-full text-left px-4 py-2 text-neutral-main-text hover:bg-neutral-background hover:text-primary-blue rounded-lg transition-colors duration-200"
-            >
-              Feedback
-            </button>
+              <span className="h-2 w-2 rounded-full bg-orange-500" />
+              Live Bus Tracking
+            </a>
             {student ? (
-              <div className="mt-2 border-t border-neutral-border pt-3">
-                <div className="mb-3 flex items-center gap-3 px-4">
-                  {avatarUrl ? <img src={avatarUrl} alt="" className="h-9 w-9 rounded-full object-cover" /> : <div className="grid h-9 w-9 place-items-center rounded-full bg-blue-100 text-sm font-bold text-primary-dark-blue" aria-hidden="true">{studentInitial}</div>}
-                  <a href="/student/profile" className="min-w-0" onClick={() => setIsMenuOpen(false)} aria-label="Open student profile">
-                    <p className="truncate text-sm font-bold text-primary-dark-blue">{studentName}</p>
-                    <p className="truncate text-xs text-neutral-secondary-text">{student.email}</p>
+              <div className="mt-3 border-t border-slate-200 pt-3">
+                <div className="mb-3 flex items-center gap-3 px-2">
+                  {avatarUrl ? (
+                    <img src={avatarUrl} alt="" className="h-10 w-10 rounded-full object-cover" />
+                  ) : (
+                    <div
+                      className="grid h-10 w-10 place-items-center rounded-full bg-gradient-to-br from-blue-600 to-orange-500 text-sm font-bold text-white"
+                      aria-hidden="true"
+                    >
+                      {studentInitial}
+                    </div>
+                  )}
+                  <a
+                    href="/student/profile"
+                    className="min-w-0"
+                    onClick={() => setIsMenuOpen(false)}
+                    aria-label="Open student profile"
+                  >
+                    <p className="truncate text-sm font-bold text-[#0F1D40]">{studentName}</p>
+                    <p className="truncate text-xs text-slate-500">{student.email}</p>
                   </a>
                 </div>
-                <button type="button" onClick={handleSignOut} className="block w-full px-4 py-2 text-center text-primary-blue border-2 border-primary-blue rounded-lg font-semibold hover:bg-primary-blue hover:text-white transition-all duration-200">
+                <button
+                  type="button"
+                  onClick={handleSignOut}
+                  className="block w-full rounded-xl border border-blue-600 px-4 py-2.5 text-center text-sm font-bold text-blue-600 transition-colors hover:bg-blue-600 hover:text-white"
+                >
                   Sign out
                 </button>
               </div>
             ) : (
-              <a href="/student/login" className="block w-full px-4 py-2 mt-2 text-center text-primary-blue border-2 border-primary-blue rounded-lg font-semibold hover:bg-primary-blue hover:text-white transition-all duration-200">
+              <a
+                href="/student/login"
+                className="mt-2 block w-full rounded-xl bg-gradient-to-r from-blue-600 to-blue-700 px-4 py-3 text-center text-sm font-bold text-white shadow-sm"
+              >
                 Login
               </a>
             )}
