@@ -293,7 +293,7 @@ if (window.location.pathname === '/conductor') {
   }
 
   return (
-    <div className="w-full min-h-screen bg-white">
+    <div className="w-full min-h-screen bg-[#F6F8FC]">
       <Navbar />
       <main>
         <Hero onBookRide={() => setCheckoutOpen(true)} />
@@ -305,7 +305,7 @@ if (window.location.pathname === '/conductor') {
           setPurchaseHistory((history) => history.filter((entry) => entry.token !== ticket.token))
           if (walletTicket?.token === ticket.token) setWalletTicket(null)
         }} />
-        <HowItWorks />
+        <HowItWorks onBookRide={() => setCheckoutOpen(true)} />
         <Features />
         <Feedback />
       </main>
@@ -313,6 +313,8 @@ if (window.location.pathname === '/conductor') {
       <LiveBusLauncher />
       {checkoutOpen && (
         <TicketCheckout
+          walletBalance={walletBalance}
+          studentAuthenticated={studentAuthenticated}
           onClose={() => setCheckoutOpen(false)}
           onPurchase={async (ticket) => {
             if (!studentAuthenticated) {

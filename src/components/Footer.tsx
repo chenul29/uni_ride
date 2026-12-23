@@ -1,8 +1,6 @@
 /**
  * Footer Component
- * Professional footer with navigation, support, and university information
- * Features: Multiple link sections, copyright, clean design
- * Responsive: stacked on mobile, multi-column on desktop
+ * Deep Midnight Navy footer with Solar Blue & Orange accents
  */
 
 interface FooterLink {
@@ -27,19 +25,20 @@ const footerSections: FooterSection[] = [
     ],
   },
   {
-    title: 'Support',
+    title: 'Portals',
     links: [
-      { label: 'Help', href: '#' },
-      { label: 'FAQ', href: '#' },
-      { label: 'Contact', href: '#' },
+      { label: 'Student Login', href: '/student/login' },
+      { label: 'Live Bus Tracking', href: '/tracking' },
+      { label: 'Conductor Desk', href: '/conductor' },
+      { label: 'Admin Portal', href: '/admin' },
     ],
   },
   {
     title: 'University',
     links: [
-      { label: 'SLIIT', href: '#' },
+      { label: 'SLIIT Kandy', href: '#' },
       { label: 'Student Affairs', href: '#' },
-      { label: 'Transport', href: '#' },
+      { label: 'Campus Transport', href: '#' },
     ],
   },
 ]
@@ -51,11 +50,22 @@ function scrollToSection(id: string) {
   }
 }
 
-function FooterLink({ link }: { link: FooterLink }) {
+function FooterLinkItem({ link }: { link: FooterLink }) {
+  if (link.href) {
+    return (
+      <a
+        href={link.href}
+        className="text-sm text-slate-400 transition-colors duration-200 hover:text-orange-400"
+      >
+        {link.label}
+      </a>
+    )
+  }
+
   return (
     <button
       onClick={link.onClick}
-      className="text-neutral-secondary-text hover:text-primary-blue transition-colors duration-200 text-sm"
+      className="text-sm text-slate-400 transition-colors duration-200 hover:text-orange-400"
     >
       {link.label}
     </button>
@@ -66,32 +76,42 @@ export function Footer() {
   const currentYear = new Date().getFullYear()
 
   return (
-    <footer className="bg-neutral-main-text text-white">
-      {/* Main Footer Content */}
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16">
-        {/* Top Section: Brand + Link Sections */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-8 sm:gap-12 mb-8 sm:mb-12 pb-8 sm:pb-12 border-b border-white/10">
-          {/* Brand Section */}
-          <div className="lg:col-span-1">
-            <div className="flex items-center space-x-2 mb-2">
-              <div className="w-8 h-8 bg-gradient-to-br from-primary-blue to-accent-orange rounded-lg flex items-center justify-center">
-                <span className="text-white font-bold text-sm">U</span>
+    <footer className="relative overflow-hidden bg-[#091229] text-white">
+      {/* Solar Blue-to-Orange Top Hairline */}
+      <div className="h-1 w-full bg-gradient-to-r from-blue-600 via-blue-400 to-orange-500" />
+
+      <div className="mx-auto max-w-7xl px-4 py-14 sm:px-6 sm:py-16 lg:px-8">
+        <div className="mb-10 grid grid-cols-1 gap-10 border-b border-white/10 pb-12 sm:grid-cols-2 lg:grid-cols-5">
+          {/* Brand Column */}
+          <div className="lg:col-span-2">
+            <div className="mb-4 flex items-center gap-3">
+              <div className="grid h-10 w-10 place-items-center rounded-xl bg-gradient-to-br from-blue-600 to-orange-500 font-extrabold text-white shadow-cobalt">
+                U
               </div>
-              <h3 className="text-xl font-bold">UniRide</h3>
+              <div>
+                <h3 className="text-xl font-extrabold tracking-tight">
+                  Uni<span className="text-orange-400">Ride</span>
+                </h3>
+                <p className="text-[11px] font-semibold uppercase tracking-widest text-blue-300">
+                  SLIIT Kandy Campus
+                </p>
+              </div>
             </div>
-            <p className="text-sm text-neutral-secondary-text">
-              Easy travel for university students.
+            <p className="max-w-xs text-sm leading-relaxed text-slate-400">
+              Modern digital campus shuttle booking, student wallet management, and live tracking built for university life.
             </p>
           </div>
 
-          {/* Footer Link Sections */}
+          {/* Link Sections */}
           {footerSections.map((section) => (
             <div key={section.title}>
-              <h4 className="font-semibold text-sm mb-4">{section.title}</h4>
+              <h4 className="mb-4 text-xs font-extrabold uppercase tracking-[0.14em] text-blue-200">
+                {section.title}
+              </h4>
               <ul className="space-y-3">
                 {section.links.map((link) => (
                   <li key={link.label}>
-                    <FooterLink link={link} />
+                    <FooterLinkItem link={link} />
                   </li>
                 ))}
               </ul>
@@ -99,13 +119,14 @@ export function Footer() {
           ))}
         </div>
 
-        {/* Bottom Section: Copyright */}
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 text-sm text-neutral-secondary-text">
-          <div className="space-y-1">
-            <p>© {currentYear} UniRide — SLIIT Kandy</p>
-            <p className="text-xs">Developed as a university project.</p>
+        {/* Bottom Copyright */}
+        <div className="flex flex-col gap-3 text-xs text-slate-400 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+            <span>© {currentYear} UniRide — SLIIT Kandy</span>
+            <span className="text-white/20">•</span>
+            <span>Developed as a university project.</span>
           </div>
-          <p className="text-xs">All rights reserved.</p>
+          <p>All rights reserved.</p>
         </div>
       </div>
     </footer>

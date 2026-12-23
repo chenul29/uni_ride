@@ -58,7 +58,9 @@ export default function StudentProfile() {
     }
 
     void loadProfile()
-    return () => { active = false }
+    return () => {
+      active = false
+    }
   }, [])
 
   const saveProfile = async (event: FormEvent<HTMLFormElement>) => {
@@ -94,9 +96,11 @@ export default function StudentProfile() {
       setFullName(savedProfile.full_name)
 
       const { error: metadataError } = await supabase.auth.updateUser({ data: { full_name: savedProfile.full_name } })
-      setProfileMessage(metadataError
-        ? 'Name saved to the student database. The account display name could not be synced: ' + metadataError.message
-        : 'Name updated in your student profile and account.')
+      setProfileMessage(
+        metadataError
+          ? 'Name saved to the student database. The account display name could not be synced: ' + metadataError.message
+          : 'Name updated in your student profile and account.',
+      )
     } catch (saveError) {
       setError(saveError instanceof Error ? saveError.message : 'Could not save your name. Please try again.')
     } finally {
@@ -139,9 +143,11 @@ export default function StudentProfile() {
     if (uploadError) {
       setUploadingPhoto(false)
       const message = uploadError.message.toLowerCase()
-      setError(message.includes('bucket') || message.includes('row-level security') || message.includes('permission')
-        ? `Photo storage is not configured or permission was denied. Run supabase/student_profile_setup.sql in the Supabase SQL Editor. Details: ${uploadError.message}`
-        : uploadError.message)
+      setError(
+        message.includes('bucket') || message.includes('row-level security') || message.includes('permission')
+          ? `Photo storage is not configured or permission was denied. Run supabase/student_profile_setup.sql in the Supabase SQL Editor. Details: ${uploadError.message}`
+          : uploadError.message,
+      )
       return
     }
 
@@ -189,9 +195,11 @@ export default function StudentProfile() {
       const { error: passwordError } = await supabase.auth.updateUser({ password: newPassword })
       if (passwordError) {
         const message = passwordError.message.toLowerCase()
-        setError(message.includes('same_password') || message.includes('different from the old password')
-          ? 'Supabase rejected this password as one you have used before. Choose a password you have never used on this account.'
-          : passwordError.message)
+        setError(
+          message.includes('same_password') || message.includes('different from the old password')
+            ? 'Supabase rejected this password as one you have used before. Choose a password you have never used on this account.'
+            : passwordError.message,
+        )
         return
       }
       form.reset()
@@ -203,60 +211,179 @@ export default function StudentProfile() {
     }
   }
 
-  const initials = (profile?.full_name || 'Student').split(/\s+/).slice(0, 2).map((part) => part[0]).join('').toUpperCase()
+  const initials = (profile?.full_name || 'Student')
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((part) => part[0])
+    .join('')
+    .toUpperCase()
 
   return (
-    <main className="min-h-screen bg-neutral-background px-4 py-8 sm:px-6 lg:px-8">
-      <div className="mx-auto max-w-4xl">
-        <a href="/" className="inline-flex items-center gap-2 text-sm font-bold text-primary-blue hover:text-primary-dark-blue">← UniRide dashboard</a>
-        <header className="mt-7 border-b border-neutral-border pb-5">
-          <p className="text-xs font-bold uppercase tracking-[0.16em] text-primary-blue">Student account</p>
-          <h1 className="mt-2 text-3xl font-extrabold text-primary-dark-blue">Your profile</h1>
-          <p className="mt-2 text-sm text-neutral-secondary-text">Manage your personal details and account security.</p>
-        </header>
+    <main className="min-h-screen bg-[#F6F8FC] pb-16">
+      {/* Top Solar Navy Banner */}
+      <div
+        className="relative overflow-hidden px-4 pb-20 pt-8 text-white sm:px-6 lg:px-8"
+        style={{
+          background:
+            'radial-gradient(circle at 86% 24%, rgba(249, 115, 22, 0.34) 0%, transparent 45%), linear-gradient(125deg, #091229 0%, #0F1D40 58%, #1D4ED8 100%)',
+        }}
+      >
+        <div className="mx-auto max-w-4xl">
+          <a
+            href="/"
+            className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-4 py-1.5 text-xs font-bold text-white backdrop-blur-sm transition hover:bg-white/20"
+          >
+            ← UniRide dashboard
+          </a>
+          <header className="mt-7">
+            <span className="inline-block rounded-full border border-orange-400/35 bg-orange-500/15 px-3 py-1 text-[11px] font-extrabold uppercase tracking-[0.16em] text-orange-200">
+              Student account
+            </span>
+            <h1 className="mt-3 text-3xl font-extrabold tracking-tight sm:text-4xl">Your profile</h1>
+            <p className="mt-2 text-sm text-blue-100/90">Manage your personal details and account security.</p>
+          </header>
+        </div>
+      </div>
 
-        {loading ? <p className="py-10 text-sm text-neutral-secondary-text">Loading profile...</p> : !profile ? <p className="mt-6 rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700" role="alert">{error || 'Profile unavailable.'}</p> : (
-          <div className="grid gap-8 py-8 md:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]">
-            <section className="space-y-6">
-              <div className="flex items-center gap-4">
-                {avatarUrl ? <img src={avatarUrl} alt={`${profile.full_name} profile`} className="h-24 w-24 rounded-full border border-neutral-border object-cover" /> : <div className="grid h-24 w-24 place-items-center rounded-full bg-blue-100 text-2xl font-bold text-primary-dark-blue" aria-label="No profile photo">{initials}</div>}
-                <div>
-                  <h2 className="text-lg font-bold text-primary-dark-blue">{profile.full_name}</h2>
-                  <p className="mt-1 text-sm text-neutral-secondary-text">Student account</p>
-                  <label className="mt-3 inline-flex cursor-pointer items-center gap-2 rounded-md border border-primary-blue px-3 py-2 text-xs font-bold text-primary-blue hover:bg-blue-50">
-                    {uploadingPhoto ? 'Uploading...' : 'Change photo'}
-                    <input type="file" accept="image/*" className="sr-only" onChange={uploadPhoto} disabled={uploadingPhoto} />
-                  </label>
-                </div>
+      <div className="relative z-10 mx-auto -mt-12 max-w-4xl px-4 sm:px-6 lg:px-8">
+        {loading ? (
+          <div className="rounded-3xl border border-slate-200 bg-white p-10 text-center text-sm text-slate-500 shadow-soft">
+            Loading profile...
+          </div>
+        ) : !profile ? (
+          <p className="rounded-2xl border border-red-200 bg-red-50 p-5 text-sm font-medium text-red-700" role="alert">
+            {error || 'Profile unavailable.'}
+          </p>
+        ) : (
+          <div className="grid gap-6 md:grid-cols-[minmax(0,0.92fr)_minmax(0,1.2fr)]">
+            {/* Left Identity Card */}
+            <section className="h-fit rounded-3xl border border-slate-200/90 bg-white p-6 shadow-card sm:p-7">
+              <div className="flex flex-col items-center text-center">
+                {avatarUrl ? (
+                  <img
+                    src={avatarUrl}
+                    alt={`${profile.full_name} profile`}
+                    className="h-24 w-24 rounded-3xl border-4 border-orange-100 object-cover shadow-sm"
+                  />
+                ) : (
+                  <div
+                    className="grid h-24 w-24 place-items-center rounded-3xl bg-gradient-to-br from-blue-600 to-orange-500 text-2xl font-extrabold text-white shadow-cobalt"
+                    aria-label="No profile photo"
+                  >
+                    {initials}
+                  </div>
+                )}
+                <h2 className="mt-4 text-xl font-extrabold text-[#0F1D40]">{profile.full_name}</h2>
+                <p className="mt-1 text-xs font-semibold uppercase tracking-wider text-blue-600">SLIIT Student</p>
+                <label className="mt-4 inline-flex cursor-pointer items-center gap-2 rounded-full bg-orange-50 px-4 py-2 text-xs font-bold text-orange-600 ring-1 ring-orange-200 transition hover:bg-orange-500 hover:text-white">
+                  {uploadingPhoto ? 'Uploading...' : 'Change photo'}
+                  <input type="file" accept="image/*" className="sr-only" onChange={uploadPhoto} disabled={uploadingPhoto} />
+                </label>
               </div>
 
-              <dl className="divide-y divide-neutral-border border-y border-neutral-border">
-                <div className="flex justify-between gap-4 py-3 text-sm"><dt className="text-neutral-secondary-text">Student ID</dt><dd className="break-all text-right font-semibold text-neutral-main-text">{profile.id}</dd></div>
-                <div className="flex justify-between gap-4 py-3 text-sm"><dt className="text-neutral-secondary-text">Email</dt><dd className="break-all text-right font-semibold text-neutral-main-text">{profile.email}</dd></div>
-                <div className="flex justify-between gap-4 py-3 text-sm"><dt className="text-neutral-secondary-text">Member since</dt><dd className="text-right font-semibold text-neutral-main-text">{new Date(profile.created_at).toLocaleDateString()}</dd></div>
+              <dl className="mt-6 divide-y divide-slate-100 border-t border-slate-100 pt-2">
+                <div className="flex justify-between gap-4 py-3 text-xs">
+                  <dt className="font-semibold text-slate-500">Student ID</dt>
+                  <dd className="break-all text-right font-mono font-bold text-[#0F1D40]">{profile.id}</dd>
+                </div>
+                <div className="flex justify-between gap-4 py-3 text-xs">
+                  <dt className="font-semibold text-slate-500">Email</dt>
+                  <dd className="break-all text-right font-semibold text-[#0F1D40]">{profile.email}</dd>
+                </div>
+                <div className="flex justify-between gap-4 py-3 text-xs">
+                  <dt className="font-semibold text-slate-500">Member since</dt>
+                  <dd className="text-right font-mono font-semibold text-[#0F1D40]">
+                    {new Date(profile.created_at).toLocaleDateString()}
+                  </dd>
+                </div>
               </dl>
             </section>
 
-            <div className="space-y-8">
-              <form onSubmit={saveProfile} className="space-y-4">
-                <div><h2 className="text-lg font-bold text-primary-dark-blue">Personal details</h2><p className="mt-1 text-sm text-neutral-secondary-text">Update the name shown on your account.</p></div>
-                <label className="block text-sm font-semibold text-neutral-main-text">Full name<input required minLength={2} maxLength={100} value={fullName} onChange={(event) => setFullName(event.target.value)} className="mt-2 h-11 w-full rounded-lg border border-neutral-border bg-white px-3 font-normal outline-none focus:border-primary-blue focus:ring-2 focus:ring-blue-100" /></label>
-                <button type="submit" disabled={savingProfile || fullName.trim() === profile.full_name} className="rounded-md bg-primary-blue px-4 py-2.5 text-sm font-bold text-white hover:bg-primary-dark-blue disabled:cursor-not-allowed disabled:opacity-50">{savingProfile ? 'Saving...' : 'Save profile'}</button>
-                {profileMessage && <p className="text-sm text-green-800" role="status">{profileMessage}</p>}
-                {error && <p className="text-sm text-red-700" role="alert">{error}</p>}
+            {/* Right Settings Forms */}
+            <div className="space-y-6">
+              <form onSubmit={saveProfile} className="space-y-4 rounded-3xl border border-slate-200/90 bg-white p-6 shadow-card sm:p-7">
+                <div>
+                  <h2 className="text-lg font-extrabold text-[#0F1D40]">Personal details</h2>
+                  <p className="mt-1 text-xs text-slate-500">Update the name shown on your account and tickets.</p>
+                </div>
+                <label className="block text-xs font-bold uppercase tracking-wider text-slate-600">
+                  Full name
+                  <input
+                    required
+                    minLength={2}
+                    maxLength={100}
+                    value={fullName}
+                    onChange={(event) => setFullName(event.target.value)}
+                    className="mt-2 h-12 w-full rounded-xl border border-slate-200 bg-slate-50 px-4 text-sm font-medium text-slate-900 outline-none transition focus:border-blue-600 focus:bg-white focus:ring-4 focus:ring-blue-100"
+                  />
+                </label>
+                <button
+                  type="submit"
+                  disabled={savingProfile || fullName.trim() === profile.full_name}
+                  className="rounded-xl bg-gradient-to-r from-orange-500 to-orange-600 px-5 py-3 text-xs font-extrabold text-white shadow-solar transition hover:brightness-105 disabled:cursor-not-allowed disabled:opacity-50 disabled:shadow-none"
+                >
+                  {savingProfile ? 'Saving...' : 'Save profile'}
+                </button>
+                {profileMessage && (
+                  <p className="text-xs font-semibold text-emerald-700" role="status">
+                    {profileMessage}
+                  </p>
+                )}
+                {error && (
+                  <p className="text-xs font-semibold text-red-700" role="alert">
+                    {error}
+                  </p>
+                )}
               </form>
 
-              <form onSubmit={changePassword} className="space-y-4 border-t border-neutral-border pt-7">
-                <div><h2 className="text-lg font-bold text-primary-dark-blue">Change password</h2><p className="mt-1 text-sm text-neutral-secondary-text">Choose a new password with at least 8 characters.</p></div>
-                <label className="block text-sm font-semibold text-neutral-main-text">New password<input name="newPassword" required type="password" minLength={8} autoComplete="new-password" className="mt-2 h-11 w-full rounded-lg border border-neutral-border bg-white px-3 font-normal outline-none focus:border-primary-blue focus:ring-2 focus:ring-blue-100" /></label>
-                <label className="block text-sm font-semibold text-neutral-main-text">Confirm new password<input name="confirmPassword" required type="password" minLength={8} autoComplete="new-password" className="mt-2 h-11 w-full rounded-lg border border-neutral-border bg-white px-3 font-normal outline-none focus:border-primary-blue focus:ring-2 focus:ring-blue-100" /></label>
-                <button type="submit" disabled={savingPassword} className="rounded-md border border-primary-blue px-4 py-2.5 text-sm font-bold text-primary-blue hover:bg-blue-50 disabled:cursor-wait disabled:opacity-50">{savingPassword ? 'Updating...' : 'Update password'}</button>
+              <form onSubmit={changePassword} className="space-y-4 rounded-3xl border border-slate-200/90 bg-white p-6 shadow-card sm:p-7">
+                <div>
+                  <h2 className="text-lg font-extrabold text-[#0F1D40]">Change password</h2>
+                  <p className="mt-1 text-xs text-slate-500">Choose a new password with at least 8 characters.</p>
+                </div>
+                <label className="block text-xs font-bold uppercase tracking-wider text-slate-600">
+                  New password
+                  <input
+                    name="newPassword"
+                    required
+                    type="password"
+                    minLength={8}
+                    autoComplete="new-password"
+                    className="mt-2 h-12 w-full rounded-xl border border-slate-200 bg-slate-50 px-4 text-sm font-medium text-slate-900 outline-none transition focus:border-blue-600 focus:bg-white focus:ring-4 focus:ring-blue-100"
+                  />
+                </label>
+                <label className="block text-xs font-bold uppercase tracking-wider text-slate-600">
+                  Confirm new password
+                  <input
+                    name="confirmPassword"
+                    required
+                    type="password"
+                    minLength={8}
+                    autoComplete="new-password"
+                    className="mt-2 h-12 w-full rounded-xl border border-slate-200 bg-slate-50 px-4 text-sm font-medium text-slate-900 outline-none transition focus:border-blue-600 focus:bg-white focus:ring-4 focus:ring-blue-100"
+                  />
+                </label>
+                <button
+                  type="submit"
+                  disabled={savingPassword}
+                  className="rounded-xl border border-blue-200 bg-blue-50 px-5 py-3 text-xs font-extrabold text-blue-700 transition hover:bg-blue-600 hover:text-white disabled:cursor-wait disabled:opacity-50"
+                >
+                  {savingPassword ? 'Updating...' : 'Update password'}
+                </button>
               </form>
             </div>
           </div>
         )}
-        {error && profile && <p className="mb-4 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700" role="alert">{error}</p>}
-        {(profileMessage || passwordMessage) && <p className="mb-4 rounded-lg border border-green-200 bg-green-50 p-3 text-sm text-green-800" role="status">{passwordMessage || profileMessage}</p>}
+        {error && profile && (
+          <p className="mt-5 rounded-xl border border-red-200 bg-red-50 p-3.5 text-xs font-semibold text-red-700" role="alert">
+            {error}
+          </p>
+        )}
+        {(profileMessage || passwordMessage) && (
+          <p className="mt-5 rounded-xl border border-emerald-200 bg-emerald-50 p-3.5 text-xs font-semibold text-emerald-800" role="status">
+            {passwordMessage || profileMessage}
+          </p>
+        )}
       </div>
     </main>
   )
